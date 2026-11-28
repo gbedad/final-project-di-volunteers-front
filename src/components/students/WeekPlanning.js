@@ -297,6 +297,9 @@ const WeekPlanning = () => {
   const [roomsOpen, setRoomsOpen] = useState(false);
   // Sessions opened by a tap: { rows, dayRows } (rows of one slot, or one session)
   const [sheet, setSheet] = useState(null);
+  // Détail: only the sessions still without a room
+  const [onlyTodo, setOnlyTodo] = useSessionState('planning.todo', false);
+  const shownRows = (d) => (onlyTodo ? d.rows.filter((r) => r.needs_room) : d.rows);
 
   useEffect(() => {
     setWeek(null);
@@ -393,6 +396,11 @@ const WeekPlanning = () => {
         </ToggleButtonGroup>
         <Box sx={{ flexGrow: 1 }} />
         {view === 'detail' && (
+          <Button size="small" variant={onlyTodo ? 'contained' : 'outlined'} disabled={!week} onClick={() => setOnlyTodo(!onlyTodo)}>
+            À définir seulement{week ? ` (${unassignedCounts(week).reduce((n, x) => n + x, 0)})` : ''}
+          </Button>
+        )}
+        {view === 'detail' && (
           <Button size="small" variant="outlined" disabled={!week} onClick={copyPrevious}>
             Reprendre les salles de la semaine précédente
           </Button>
@@ -439,6 +447,10 @@ const WeekPlanning = () => {
                 <Typography variant="body2" color="text.secondary">
                   Aucune séance prévue.
                 </Typography>
+              ) : shownRows(d).length === 0 ? (
+                <Typography variant="body2" color="text.secondary">
+                  Rien à définir pour ce jour.
+                </Typography>
               ) : (
                 <Box sx={{ overflowX: 'auto' }}>
                   <Table size="small" sx={{ tableLayout: 'fixed', minWidth: 900, '& .MuiTableCell-root': { py: 0.5 } }}>
@@ -454,7 +466,7 @@ const WeekPlanning = () => {
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {slotGroups(d.rows).map((g) => {
+                      {slotGroups(shownRows(d)).map((g) => {
                         const shared = g.rows.length > 1;
                         return (
                           <React.Fragment key={`${d.date}-${g.key}`}>
