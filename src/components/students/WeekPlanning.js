@@ -1,12 +1,34 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Alert, Box, Button, Chip, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  ButtonBase,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Paper,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from '@mui/material';
 import toast from 'react-hot-toast';
 import { alpha } from '@mui/material/styles';
 import { green } from '@mui/material/colors';
 import useSessionState from '../../js/useSessionState';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import CheckIcon from '@mui/icons-material/Check';
 import RoomsDialog from './RoomsDialog';
 import { weekToXlsx, downloadBlob } from '../../js/planningXlsx';
 
@@ -151,6 +173,120 @@ const slotCard = (t, g) => {
   return { mb: 0.5, px: 1, py: 0.5, borderRadius: 1, borderLeft: `3px solid ${c}`, bgcolor: alpha(c, 0.08) };
 };
 
+// Sheet opened by a tap on a session, or on the grey header of a slot: the room
+// of these sessions in one tap. Each room shows how many other sessions of the
+// slot already use it, and turns red or orange near its capacity or alert threshold.
+const RoomSheet = ({ sheet, rooms, onChoose, onAcceptSuggestions, onClose }) => {
+  const { rows, dayRows } = sheet;
+  const targets = rows.filter((r) => !r.remote && r.kind !== 'pause');
+  const first = rows[0];
+  const sites = [...new Set(rooms.map((x) => x.site))];
+  const suggested = targets.filter((r) => r.suggested_room_id);
+  const current = targets.length && targets.every((r) => r.room_id === targets[0].room_id) ? targets[0].room_id : null;
+  // Other sessions of this slot in each room (these ones left out)
+  const busy = (roomId) =>
+    dayRows.filter((r) => r.room_id === roomId && r.start === first.start && !r.remote && r.kind !== 'pause' && !targets.includes(r)).length;
+  const title = targets.length > 1 ? `${first.start}–${first.end} · ${targets.length} séances` : targets[0]?.student;
+  const subtitle =
+    targets.length > 1
+      ? `${dateLabel(first.date)} · ${targets.map((r) => r.student).join(', ')}`
+      : `${first.start}–${first.end} · ${dateLabel(first.date)}`;
+  return (
+    <>
+      <DialogTitle component="div" sx={{ pb: 1 }}>
+        <Typography variant="h6" component="div" sx={{ fontWeight: 700, lineHeight: 1.25 }}>
+          {title}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {subtitle}
+        </Typography>
+      </DialogTitle>
+      <DialogContent sx={{ pt: 0.5 }}>
+        {suggested.length > 0 && (
+          <Box sx={{ p: 1.5, mb: 2, borderRadius: 2, border: '1px dashed', borderColor: 'info.main', bgcolor: (t) => alpha(t.palette.info.main, 0.06) }}>
+            <Typography variant="caption" sx={{ color: 'info.main', fontWeight: 600 }}>
+              Proposition de la semaine précédente
+            </Typography>
+            <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} flexWrap="wrap">
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                {targets.length === 1 ? first.suggested_room_label : `${suggested.length} séances ont une proposition`}
+              </Typography>
+              <Button size="small" variant="contained" color="info" onClick={() => onAcceptSuggestions(targets)}>
+                Accepter
+              </Button>
+            </Stack>
+          </Box>
+        )}
+        {sites.map((site) => (
+          <Box key={site} sx={{ mb: 1.5 }}>
+            <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 2 }}>
+              {site}
+            </Typography>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 1 }}>
+              {rooms
+                .filter((x) => x.site === site)
+                .map((x) => {
+                  const selected = x.id === current;
+                  const others = busy(x.id);
+                  const after = others + targets.length;
+                  const conflict = after > x.capacite;
+                  const warning = !conflict && !!x.seuil_alerte && after >= x.seuil_alerte;
+                  return (
+                    <ButtonBase
+                      key={x.id}
+                      onClick={() => onChoose(targets, String(x.id))}
+                      sx={(t) => ({
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'flex-start',
+                        textAlign: 'left',
+                        gap: 0.25,
+                        minHeight: 68,
+                        p: 1.25,
+                        borderRadius: 2,
+                        border: 1.5,
+                        borderStyle: 'solid',
+                        borderColor: selected ? 'primary.main' : 'divider',
+                        bgcolor: selected ? 'primary.main' : 'background.paper',
+                        color: selected ? '#fff' : 'text.primary',
+                        '&:hover': { borderColor: 'primary.main', bgcolor: selected ? 'primary.dark' : alpha(t.palette.primary.main, 0.06) },
+                      })}>
+                      <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ width: '100%' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                          {x.name}
+                        </Typography>
+                        {selected && <CheckIcon fontSize="small" />}
+                      </Stack>
+                      <Typography variant="caption" sx={{ opacity: 0.8 }}>
+                        {x.capacite} place{x.capacite > 1 ? 's' : ''}
+                      </Typography>
+                      {others > 0 && (
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            fontWeight: 600,
+                            color: selected ? '#fff' : conflict ? 'error.main' : warning ? 'warning.main' : 'text.secondary',
+                          }}>
+                          {others} déjà à ce créneau{conflict ? ' · trop' : warning ? ' · seuil' : ''}
+                        </Typography>
+                      )}
+                    </ButtonBase>
+                  );
+                })}
+            </Box>
+          </Box>
+        ))}
+        <Button fullWidth color="inherit" onClick={() => onChoose(targets, '')} sx={{ mt: 0.5 }}>
+          Aucune salle
+        </Button>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Fermer</Button>
+      </DialogActions>
+    </>
+  );
+};
+
 // Planning of one week: a block per day, one line per expected session
 const WeekPlanning = () => {
   const [from, setFrom] = useState(null);
@@ -159,8 +295,11 @@ const WeekPlanning = () => {
   const [week, setWeek] = useState(null);
   const [error, setError] = useState(false);
   const [roomsOpen, setRoomsOpen] = useState(false);
-  // Room painted on the sessions of the détail view: a room id, 'clear', or null
-  const [brush, setBrush] = useState(null);
+  // Sessions opened by a tap: { rows, dayRows } (rows of one slot, or one session)
+  const [sheet, setSheet] = useState(null);
+  // Détail: only the sessions still without a room
+  const [onlyTodo, setOnlyTodo] = useSessionState('planning.todo', false);
+  const shownRows = (d) => (onlyTodo ? d.rows.filter((r) => r.needs_room) : d.rows);
 
   useEffect(() => {
     setWeek(null);
@@ -186,25 +325,36 @@ const WeekPlanning = () => {
 
   // The room of some sessions; '' clears it. Sent together, then the week is
   // reloaded once (the conflicts are recomputed by the server).
+  // `value` is a room id as a string, '' to clear, or a function of the session
   const saveRooms = (rows, value) =>
     Promise.all(
-      rows.map((r) =>
-        axios.put(`${BASE_URL}/admin/session-rooms`, {
+      rows.map((r) => {
+        const v = typeof value === 'function' ? value(r) : value;
+        return axios.put(`${BASE_URL}/admin/session-rooms`, {
           binome_id: r.binome_id,
           date: r.date,
           start_time: r.start,
-          room_id: value === '' ? null : Number(value),
-        })
-      )
+          room_id: v === '' || v == null ? null : Number(v),
+        });
+      })
     )
       .then(refresh)
       .catch((err) => toast.error(err.response?.data?.error || 'La salle n’a pas pu être enregistrée'));
 
-  // Paints the brush's room on these sessions (pauses and remote ones are left out)
-  const paint = (rows) => {
-    if (!brush) return toast('Choisissez une salle dans le pinceau, puis touchez les séances');
+  const openSheet = (rows, dayRows) => setSheet({ rows, dayRows });
+
+  // Room chosen in the sheet, for these sessions (pauses and remote ones left out)
+  const choose = (rows, value) => {
+    setSheet(null);
     const targets = rows.filter((r) => !r.remote && r.kind !== 'pause');
-    if (targets.length) saveRooms(targets, brush === 'clear' ? '' : String(brush));
+    if (targets.length) saveRooms(targets, value);
+  };
+
+  // Each session takes its own suggested room
+  const acceptSuggestions = (rows) => {
+    setSheet(null);
+    const list = rows.filter((r) => r.suggested_room_id && !r.remote && r.kind !== 'pause');
+    if (list.length) saveRooms(list, (r) => String(r.suggested_room_id));
   };
 
   // The rooms of the week before, for the pairs that have one (kept when set)
@@ -246,6 +396,11 @@ const WeekPlanning = () => {
         </ToggleButtonGroup>
         <Box sx={{ flexGrow: 1 }} />
         {view === 'detail' && (
+          <Button size="small" variant={onlyTodo ? 'contained' : 'outlined'} disabled={!week} onClick={() => setOnlyTodo(!onlyTodo)}>
+            À définir seulement{week ? ` (${unassignedCounts(week).reduce((n, x) => n + x, 0)})` : ''}
+          </Button>
+        )}
+        {view === 'detail' && (
           <Button size="small" variant="outlined" disabled={!week} onClick={copyPrevious}>
             Reprendre les salles de la semaine précédente
           </Button>
@@ -280,45 +435,6 @@ const WeekPlanning = () => {
             </b>{' '}
             du {dateLabel(week.from)} au {dateLabel(week.to)}. Séances attendues d’après les créneaux des binômes actifs : rien n’est enregistré ici.
           </Typography>
-          {view === 'detail' && (
-            // Stays under the top bar (fixed, about 60 to 72 px) while the sessions scroll
-            <Paper
-              variant="outlined"
-              className="no-print"
-              sx={{ mb: 2, p: 1.5, position: 'sticky', top: { xs: 60, sm: 72 }, zIndex: 5, bgcolor: 'background.paper', boxShadow: 1 }}>
-              <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1.5}>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  Pinceau
-                </Typography>
-                {[...new Set((week.rooms || []).map((x) => x.site))].map((site) => (
-                  <Stack key={site} direction="row" alignItems="center" gap={0.5}>
-                    <Typography variant="caption" color="text.secondary">
-                      {site}
-                    </Typography>
-                    <ToggleButtonGroup size="small" exclusive value={brush} onChange={(e, v) => setBrush(v)} aria-label={`Salles ${site}`}>
-                      {week.rooms
-                        .filter((x) => x.site === site)
-                        .map((x) => (
-                          <ToggleButton key={x.id} value={x.id} sx={TOGGLE}>
-                            {x.name}
-                          </ToggleButton>
-                        ))}
-                    </ToggleButtonGroup>
-                  </Stack>
-                ))}
-                <ToggleButtonGroup size="small" exclusive value={brush} onChange={(e, v) => setBrush(v)} aria-label="Effacer la salle">
-                  <ToggleButton value="clear" sx={TOGGLE}>
-                    Effacer
-                  </ToggleButton>
-                </ToggleButtonGroup>
-              </Stack>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                {brush
-                  ? 'Touchez une salle de séance, ou un créneau (en-tête gris), pour l’y mettre. Touchez le pinceau à nouveau pour le lâcher.'
-                  : 'Choisissez une salle dans le pinceau, puis touchez les séances ou un créneau.'}
-              </Typography>
-            </Paper>
-          )}
           {view === 'detail' && week.days.map((d) => (
             <Paper key={d.date} variant="outlined" sx={{ mb: 2, p: 2 }}>
               <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1 }}>
@@ -330,6 +446,10 @@ const WeekPlanning = () => {
               {d.rows.length === 0 ? (
                 <Typography variant="body2" color="text.secondary">
                   Aucune séance prévue.
+                </Typography>
+              ) : shownRows(d).length === 0 ? (
+                <Typography variant="body2" color="text.secondary">
+                  Rien à définir pour ce jour.
                 </Typography>
               ) : (
                 <Box sx={{ overflowX: 'auto' }}>
@@ -346,7 +466,7 @@ const WeekPlanning = () => {
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {slotGroups(d.rows).map((g) => {
+                      {slotGroups(shownRows(d)).map((g) => {
                         const shared = g.rows.length > 1;
                         return (
                           <React.Fragment key={`${d.date}-${g.key}`}>
@@ -354,7 +474,7 @@ const WeekPlanning = () => {
                               <TableRow>
                                 <TableCell
                                   colSpan={7}
-                                  onClick={() => paint(g.rows)}
+                                  onClick={() => openSheet(g.rows, d.rows)}
                                   sx={{
                                     bgcolor: 'action.hover',
                                     color: 'primary.main',
@@ -362,7 +482,7 @@ const WeekPlanning = () => {
                                     fontSize: '0.78rem',
                                     py: '2px !important',
                                     borderBottom: 0,
-                                    cursor: brush ? 'pointer' : 'default',
+                                    cursor: 'pointer',
                                   }}>
                                   {g.start}–{g.end} · {g.rows.filter((r) => r.kind !== 'pause').length} séance{g.rows.filter((r) => r.kind !== 'pause').length > 1 ? 's' : ''}
                                   {g.rows.some((r) => r.kind === 'pause') && ` · ${g.rows.filter((r) => r.kind === 'pause').length} en pause`}
@@ -399,12 +519,16 @@ const WeekPlanning = () => {
                                   ) : (
                                     <Chip
                                       size="small"
-                                      onClick={() => paint([r])}
-                                      color={r.room_conflict ? 'error' : r.room_warning || r.needs_room ? 'warning' : 'primary'}
+                                      onClick={() => openSheet([r], d.rows)}
+                                      color={r.room_conflict ? 'error' : r.room_warning ? 'warning' : r.suggested_room_label ? 'info' : r.needs_room ? 'warning' : 'primary'}
                                       variant={r.room_id ? 'filled' : 'outlined'}
-                                      label={r.room_label || (r.needs_room ? 'À définir' : 'Aucune')}
+                                      label={
+                                        r.room_label ||
+                                        (r.suggested_room_label ? `Proposée : ${r.suggested_room_label}` : r.needs_room ? 'À définir' : 'Aucune')
+                                      }
                                       aria-label={`Salle de ${r.student} le ${r.date}`}
-                                      sx={{ maxWidth: '100%', fontSize: '0.8rem', cursor: brush ? 'pointer' : 'default' }}
+                                      sx={{ maxWidth: '100%', fontSize: '0.8rem', cursor: 'pointer' }}
+                                      title="Touchez pour choisir la salle"
                                     />
                                   )}
                                 </TableCell>
@@ -432,6 +556,31 @@ const WeekPlanning = () => {
               )}
             </Paper>
           ))}
+          {/* Bottom sheet on phones, centred card on larger screens */}
+          <Dialog
+            open={!!sheet}
+            onClose={() => setSheet(null)}
+            fullWidth
+            maxWidth="sm"
+            sx={{ '& .MuiDialog-container': { alignItems: { xs: 'flex-end', sm: 'center' } } }}
+            PaperProps={{
+              sx: {
+                width: '100%',
+                m: { xs: 0, sm: 2 },
+                borderRadius: { xs: '16px 16px 0 0', sm: 3 },
+                maxHeight: { xs: '85vh', sm: '80vh' },
+              },
+            }}>
+            {sheet && (
+              <RoomSheet
+                sheet={sheet}
+                rooms={week.rooms || []}
+                onChoose={choose}
+                onAcceptSuggestions={acceptSuggestions}
+                onClose={() => setSheet(null)}
+              />
+            )}
+          </Dialog>
           {view === 'charge' && (() => {
             const load = weekLoad(week);
             const peak = Math.max(1, ...load.slots.flatMap((s) => s.counts));
