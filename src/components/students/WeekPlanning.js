@@ -1,6 +1,28 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Alert, Box, Button, Chip, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControlLabel,
+  Paper,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from '@mui/material';
 import toast from 'react-hot-toast';
 import { alpha } from '@mui/material/styles';
 import { green } from '@mui/material/colors';
@@ -151,6 +173,67 @@ const slotCard = (t, g) => {
   return { mb: 0.5, px: 1, py: 0.5, borderRadius: 1, borderLeft: `3px solid ${c}`, bgcolor: alpha(c, 0.08) };
 };
 
+// Sheet of one session, opened by a tap: its room in one tap (the suggested
+// one first when there is one), or no room. With a slot of several sessions,
+// the box applies the room to the whole slot.
+const RoomSheet = ({ sheet, rooms, onChoose, onClose }) => {
+  const { row, group } = sheet;
+  const [wholeSlot, setWholeSlot] = useState(false);
+  const count = group.filter((r) => !r.remote && r.kind !== 'pause').length;
+  const targets = wholeSlot ? group : [row];
+  const sites = [...new Set(rooms.map((x) => x.site))];
+  return (
+    <>
+      <DialogTitle sx={{ pb: 0.5 }}>
+        {row.student}
+        <Typography variant="body2" color="text.secondary">
+          {row.start}–{row.end} · {dateLabel(row.date)}
+        </Typography>
+      </DialogTitle>
+      <DialogContent>
+        {row.suggested_room_id && (
+          <Button fullWidth variant="contained" color="info" sx={{ mb: 2 }} onClick={() => onChoose(targets, String(row.suggested_room_id))}>
+            Accepter la proposition : {row.suggested_room_label}
+          </Button>
+        )}
+        {sites.map((site) => (
+          <Box key={site} sx={{ mb: 1.5 }}>
+            <Typography variant="caption" color="text.secondary">
+              {site}
+            </Typography>
+            <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 0.5 }}>
+              {rooms
+                .filter((x) => x.site === site)
+                .map((x) => (
+                  <Button
+                    key={x.id}
+                    variant={x.id === row.room_id ? 'contained' : 'outlined'}
+                    sx={x.id === row.room_id ? {} : TOGGLE}
+                    onClick={() => onChoose(targets, String(x.id))}>
+                    {x.name}
+                  </Button>
+                ))}
+            </Stack>
+          </Box>
+        ))}
+        <Button color="inherit" onClick={() => onChoose(targets, '')} sx={{ mt: 0.5 }}>
+          Aucune salle
+        </Button>
+        {count > 1 && (
+          <FormControlLabel
+            sx={{ display: 'flex', mt: 1.5 }}
+            control={<Checkbox checked={wholeSlot} onChange={(e) => setWholeSlot(e.target.checked)} />}
+            label={`Appliquer à tout le créneau (${count} séances)`}
+          />
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Fermer</Button>
+      </DialogActions>
+    </>
+  );
+};
+
 // Planning of one week: a block per day, one line per expected session
 const WeekPlanning = () => {
   const [from, setFrom] = useState(null);
@@ -161,6 +244,8 @@ const WeekPlanning = () => {
   const [roomsOpen, setRoomsOpen] = useState(false);
   // Room painted on the sessions of the détail view: a room id, 'clear', or null
   const [brush, setBrush] = useState(null);
+  // Session opened by a tap: { row, group } (group = the slot it belongs to)
+  const [sheet, setSheet] = useState(null);
 
   useEffect(() => {
     setWeek(null);
@@ -202,9 +287,16 @@ const WeekPlanning = () => {
 
   // Paints the brush's room on these sessions (pauses and remote ones are left out)
   const paint = (rows) => {
-    if (!brush) return toast('Choisissez une salle dans le pinceau, puis touchez les séances');
+    if (!brush) return toast('Choisissez une salle dans le pinceau, ou touchez une séance');
     const targets = rows.filter((r) => !r.remote && r.kind !== 'pause');
     if (targets.length) saveRooms(targets, brush === 'clear' ? '' : String(brush));
+  };
+
+  // Room chosen in the sheet, for the session (or its whole slot)
+  const choose = (rows, value) => {
+    setSheet(null);
+    const targets = rows.filter((r) => !r.remote && r.kind !== 'pause');
+    if (targets.length) saveRooms(targets, value);
   };
 
   // The rooms of the week before, for the pairs that have one (kept when set)
@@ -314,8 +406,8 @@ const WeekPlanning = () => {
               </Stack>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
                 {brush
-                  ? 'Touchez une salle de séance, ou un créneau (en-tête gris), pour l’y mettre. Touchez le pinceau à nouveau pour le lâcher.'
-                  : 'Choisissez une salle dans le pinceau, puis touchez les séances ou un créneau.'}
+                  ? 'Touchez une séance ou un créneau (en-tête gris) pour y mettre la salle. Touchez le pinceau à nouveau pour le lâcher.'
+                  : 'Touchez une séance pour choisir sa salle. Pour une salle sur plusieurs séances, choisissez-la dans le pinceau.'}
               </Typography>
             </Paper>
           )}
@@ -399,12 +491,15 @@ const WeekPlanning = () => {
                                   ) : (
                                     <Chip
                                       size="small"
-                                      onClick={() => paint([r])}
-                                      color={r.room_conflict ? 'error' : r.room_warning || r.needs_room ? 'warning' : 'primary'}
+                                      onClick={() => (brush ? paint([r]) : setSheet({ row: r, group: g.rows }))}
+                                      color={r.room_conflict ? 'error' : r.room_warning ? 'warning' : r.suggested_room_label ? 'info' : r.needs_room ? 'warning' : 'primary'}
                                       variant={r.room_id ? 'filled' : 'outlined'}
-                                      label={r.room_label || (r.needs_room ? 'À définir' : 'Aucune')}
+                                      label={
+                                        r.room_label ||
+                                        (r.suggested_room_label ? `Proposée : ${r.suggested_room_label}` : r.needs_room ? 'À définir' : 'Aucune')
+                                      }
                                       aria-label={`Salle de ${r.student} le ${r.date}`}
-                                      sx={{ maxWidth: '100%', fontSize: '0.8rem', cursor: brush ? 'pointer' : 'default' }}
+                                      sx={{ maxWidth: '100%', fontSize: '0.8rem', cursor: 'pointer' }}
                                     />
                                   )}
                                 </TableCell>
@@ -432,6 +527,9 @@ const WeekPlanning = () => {
               )}
             </Paper>
           ))}
+          <Dialog open={!!sheet} onClose={() => setSheet(null)} fullWidth maxWidth="xs">
+            {sheet && <RoomSheet sheet={sheet} rooms={week.rooms || []} onChoose={choose} onClose={() => setSheet(null)} />}
+          </Dialog>
           {view === 'charge' && (() => {
             const load = weekLoad(week);
             const peak = Math.max(1, ...load.slots.flatMap((s) => s.counts));
