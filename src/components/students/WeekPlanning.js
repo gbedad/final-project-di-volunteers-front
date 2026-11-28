@@ -186,10 +186,12 @@ const RoomSheet = ({ sheet, rooms, onChoose, onAcceptSuggestions, onClose }) => 
   // Other sessions of this slot in each room (these ones left out)
   const busy = (roomId) =>
     dayRows.filter((r) => r.room_id === roomId && r.start === first.start && !r.remote && r.kind !== 'pause' && !targets.includes(r)).length;
-  const title = targets.length > 1 ? `${first.start}–${first.end} · ${targets.length} séances` : targets[0]?.student;
+  // The pair: student and tutor
+  const pair = (r) => [r.student, r.tutor].filter(Boolean).join(' · ');
+  const title = targets.length > 1 ? `${first.start}–${first.end} · ${targets.length} séances` : pair(targets[0] || first);
   const subtitle =
     targets.length > 1
-      ? `${dateLabel(first.date)} · ${targets.map((r) => r.student).join(', ')}`
+      ? `${dateLabel(first.date)} · ${targets.map(pair).join(' ; ')}`
       : `${first.start}–${first.end} · ${dateLabel(first.date)}`;
   return (
     <>
