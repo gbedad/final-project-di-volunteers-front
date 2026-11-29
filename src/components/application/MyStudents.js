@@ -27,6 +27,7 @@ import {
   formatHours,
 } from '../students/Sessions';
 import { ExtrasList } from '../students/ExtraSessions';
+import PlanSessions from './PlanSessions';
 import SignInCard, { needsSignIn } from './SignInCard';
 import { DeclareTodayDialog, hasSessionToday } from './DeclareToday';
 import InstallApp from './InstallApp';
@@ -176,9 +177,11 @@ const MyStudents = () => {
               <Line label="Objectifs">{(s.goals || []).join(', ')}</Line>
               <Line label="Besoins">{s.needs}</Line>
               <Line label="Créneau">
-                {(pair.schedule || [])
-                  .map((x) => `${x.day} ${x.startTime}–${x.endTime}`)
-                  .join(', ') || 'à convenir'}
+                {pair.flexible_schedule
+                  ? 'fixé semaine par semaine'
+                  : (pair.schedule || [])
+                      .map((x) => `${x.day} ${x.startTime}–${x.endTime}`)
+                      .join(', ') || 'à convenir'}
               </Line>
               <Line label="Lieu">
                 {[pair.how_location, pair.site].filter(Boolean).join(' · ')}
@@ -222,7 +225,11 @@ const MyStudents = () => {
               <Box sx={{ mt: 2 }}>
                 {pair.status !== 'terminé' && (
                   <Stack spacing={1} sx={{ mb: 1.5 }}>
-                    <ExtrasList extras={pair.extras} />
+                    {pair.flexible_schedule && pair.status === 'actif' ? (
+                      <PlanSessions pair={pair} onChanged={load} />
+                    ) : (
+                      <ExtrasList extras={pair.extras} />
+                    )}
                     <BreaksList
                       breaks={pair.breaks}
                       deleteUrl={(id) => `${BASE_URL}/my/pas-de-seance/${id}`}
@@ -262,13 +269,15 @@ const MyStudents = () => {
                         }}>
                         Déclarer une séance passée
                       </Button>
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        startIcon={<ScheduleIcon />}
-                        onClick={() => setSlotFor(pair)}>
-                        Le créneau a changé
-                      </Button>
+                      {!pair.flexible_schedule && (
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          startIcon={<ScheduleIcon />}
+                          onClick={() => setSlotFor(pair)}>
+                          Le créneau a changé
+                        </Button>
+                      )}
                     </Stack>
                   </Stack>
                 )}

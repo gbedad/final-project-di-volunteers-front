@@ -57,6 +57,7 @@ const DetailsEditor = ({ pair, request, onSaved, onCancel }) => {
     request?.schedule || pair.schedule || []
   );
   const [duringHolidays, setDuringHolidays] = useState(!!pair.during_holidays);
+  const [flexible, setFlexible] = useState(!!pair.flexible_schedule);
   const [how, setHow] = useState(pair.how_location || '');
   const [site, setSite] = useState(pair.site || '');
   // The new slot applies from that day; or it corrects the whole past (the
@@ -73,7 +74,8 @@ const DetailsEditor = ({ pair, request, onSaved, onCancel }) => {
       const { data } = await axios.patch(
         `${BASE_URL}/admin/binomes/${pair.id}/details`,
         {
-          schedule,
+          ...(flexible ? {} : { schedule }),
+          flexible_schedule: flexible,
           how_location: how,
           site,
           since: fromStart ? null : since,
@@ -100,7 +102,22 @@ const DetailsEditor = ({ pair, request, onSaved, onCancel }) => {
           L'horaire convenu pour ce binôme : il sert aux séances attendues et au
           retard. Les disponibilités du tuteur et de l'élève ne changent pas.
         </Typography>
-        <SlotsEditor value={schedule} onChange={setSchedule} />
+        <FormControlLabel
+          control={
+            <Checkbox
+              size="small"
+              checked={flexible}
+              onChange={(e) => setFlexible(e.target.checked)}
+            />
+          }
+          label={
+            <Typography variant="body2">
+              Pas de créneau régulier : séances fixées semaine par semaine (par
+              le tuteur dans « Mes élèves », ou ici en séance exceptionnelle)
+            </Typography>
+          }
+        />
+        {!flexible && <SlotsEditor value={schedule} onChange={setSchedule} />}
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
           spacing={1}
@@ -271,9 +288,11 @@ const PairDialog = ({
         <Typography variant="body2" color="text.secondary">
           {[
             pair.subjects.join(', '),
-            (pair.schedule || [])
-              .map((s) => `${s.day} ${s.startTime}–${s.endTime}`)
-              .join(', '),
+            pair.flexible_schedule
+              ? 'séances fixées semaine par semaine'
+              : (pair.schedule || [])
+                  .map((s) => `${s.day} ${s.startTime}–${s.endTime}`)
+                  .join(', '),
             [pair.how_location, pair.site].filter(Boolean).join(' · '),
           ]
             .filter(Boolean)
