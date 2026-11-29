@@ -97,6 +97,7 @@ import DocumentSlots from './application/DocumentSlots';
 import { existingStatuses } from '../options/existingOptions';
 import CohortTransferList from './Cohorts';
 import EngagementsAdmin from './admin/EngagementsAdmin';
+import AttestationAdmin from './admin/AttestationAdmin';
 import { isTutorUser } from '../js/engagements';
 
 // Statuses that send an email to the volunteer (asked for confirmation)
@@ -1094,6 +1095,15 @@ const ChangeUserStatus = () => {
                 }
               />
             </BorderedBoxWithLabel>
+            )}
+            {/* Attestation of volunteering: established and sent by the
+                team only */}
+            {isManager(userLogged.user.role) && (
+              <BorderedBoxWithLabel
+                label="Attestation de bénévolat"
+                sx={{ display: 'flex' }}>
+                <AttestationAdmin userId={user.id} />
+              </BorderedBoxWithLabel>
             )}
           </Grid>
         </Grid>
