@@ -17,6 +17,7 @@ import {
 } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import PageHeader from './PageHeader';
+import PairWatchDialog, { WATCH_LEVELS } from './PairWatchDialog';
 
 const BASE_URL = process.env.REACT_APP_BASE_URL;
 // Colour of the count by urgency
@@ -39,6 +40,8 @@ const TodoPage = ({
   const location = useLocation();
   const [blocks, setBlocks] = useState(null);
   const [error, setError] = useState(false);
+  // "Binômes à surveiller": the pair opened in the dialog
+  const [watched, setWatched] = useState(null);
   const userLogged =
     location.state?.userLogged ||
     (() => {
@@ -133,10 +136,29 @@ const TodoPage = ({
               {b.items.map((i) => (
                 <ListItemButton
                   key={i.id}
-                  onClick={() => go(i.link || b.link)}
-                  sx={{ borderRadius: 1, px: 1 }}>
+                  onClick={() => (b.key === 'watch' ? setWatched(i) : go(i.link || b.link))}
+                  sx={{
+                    borderRadius: 1,
+                    px: 1,
+                    ...(i.state === 'pris_en_charge' && { opacity: 0.6 }),
+                  }}>
+                  {i.level && (
+                    <Box
+                      component="span"
+                      aria-label={WATCH_LEVELS[i.level]?.label}
+                      title={WATCH_LEVELS[i.level]?.label}
+                      sx={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: '50%',
+                        flexShrink: 0,
+                        mr: 1.25,
+                        bgcolor: i.state === 'pris_en_charge' ? 'grey.400' : `${WATCH_LEVELS[i.level]?.color}.main`,
+                      }}
+                    />
+                  )}
                   <ListItemText
-                    primary={i.label}
+                    primary={i.state === 'pris_en_charge' ? `${i.label} · pris en charge` : i.label}
                     secondary={i.detail}
                     primaryTypographyProps={{ noWrap: true }}
                   />
@@ -147,6 +169,11 @@ const TodoPage = ({
               <Button size="small" sx={{ mt: 0.5 }} onClick={() => go(b.link)}>
                 {b.count > b.items.length ? `Voir les ${b.count}` : 'Y aller'}
               </Button>
+            )}
+            {b.key === 'watch' && b.waiting > 0 && (
+              <Typography variant="caption" color="text.secondary" display="block">
+                {b.waiting} binôme(s) en attente, masqué(s) jusqu’à la date choisie.
+              </Typography>
             )}
             {!b.link && b.count > b.items.length && (
               <Typography variant="caption" color="text.secondary">
@@ -178,6 +205,18 @@ const TodoPage = ({
             />
           ))}
         </Stack>
+      )}
+      {watched && (
+        <PairWatchDialog
+          item={watched}
+          ready={(blocks || []).find((b) => b.key === 'watch')?.ready}
+          onClose={() => setWatched(null)}
+          onDone={() => {
+            setWatched(null);
+            load();
+          }}
+          onOpenPair={(i) => go(i.link)}
+        />
       )}
     </Container>
   );
