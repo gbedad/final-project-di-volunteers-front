@@ -24,7 +24,7 @@ import {
 } from '@mui/material';
 import toast from 'react-hot-toast';
 import { alpha } from '@mui/material/styles';
-import { cyan, green } from '@mui/material/colors';
+import { green } from '@mui/material/colors';
 import useSessionState from '../../js/useSessionState';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -168,13 +168,12 @@ const loadCard = (n, peak) => ({
 });
 
 // Colour of a slot of the room view by its number of pairs (1, 2, 3, 4 and more)
-// Cyan family of the app's theme (primary cyan[900], light cyan[500]); the
-// last step is the primary colour itself. Orange and red stay for the alerts.
+// Green family, as the buttons and the Charge view (orange and red stay for the alerts)
 const BINOME_TONE = {
-  1: { bg: cyan[50], text: 'text.primary', label: '1 binôme' },
-  2: { bg: cyan[200], text: 'text.primary', label: '2 binômes' },
-  3: { bg: cyan[500], text: '#fff', label: '3 binômes' },
-  4: { bg: cyan[900], text: '#fff', label: '4 binômes et plus' },
+  1: { bg: green[50], text: 'text.primary', label: '1 binôme' },
+  2: { bg: green[200], text: 'text.primary', label: '2 binômes' },
+  3: { bg: green[500], text: '#fff', label: '3 binômes' },
+  4: { bg: green[800], text: '#fff', label: '4 binômes et plus' },
 };
 const toneOf = (n) => BINOME_TONE[Math.min(n, 4)];
 
