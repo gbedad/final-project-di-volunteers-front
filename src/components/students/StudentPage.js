@@ -473,14 +473,16 @@ const StudentPage = () => {
             </Button>
           )}
         </Grid>
-        {/* Progress: sessions, reports, absences, tutors (team only) */}
-        <Grid item xs={12}>
-          <Block
-            title="Progression"
-            note="Tout ce qui est enregistré pour cet élève : séances, comptes-rendus, absences, annulations, pauses, incidents. Visible par l'équipe seulement.">
-            <StudentProgress studentId={student.id} />
-          </Block>
-        </Grid>
+        {/* Progress: sessions, reports, absences, tutors (admins only) */}
+        {canEdit && (
+          <Grid item xs={12}>
+            <Block
+              title="Progression"
+              note="Tout ce qui est enregistré pour cet élève : séances, comptes-rendus, absences, annulations, pauses, incidents. Visible par les admins seulement.">
+              <StudentProgress studentId={student.id} />
+            </Block>
+          </Grid>
+        )}
       </Grid>
 
       <Dialog open={confirmDelete} onClose={() => setConfirmDelete(false)}>
