@@ -70,7 +70,7 @@ const InstallApp = () => {
         </Stack>
       ) : (
         <span>
-          Pour avoir MyCogniverse sur l'écran d'accueil : touchez le bouton
+          Pour avoir MyCogniverse sur l'écran d'accueil : appuyez sur le bouton
           Partager de Safari, puis « Sur l'écran d'accueil ».
         </span>
       )}

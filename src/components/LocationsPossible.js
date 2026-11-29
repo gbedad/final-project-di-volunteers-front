@@ -134,8 +134,8 @@ const LocationsPossibleComponent = ({ userSelected }) => {
                         : 'text.secondary'
                     }>
                     {SITE_REQUIRED.includes(selectedModality)
-                      ? 'Touchez les sites où vous pouvez aller (au moins un).'
-                      : 'Facultatif : touchez les sites où vous pouvez aussi aller.'}
+                      ? 'Appuyez sur les sites où vous pouvez aller (au moins un).'
+                      : 'Facultatif : appuyez sur les sites où vous pouvez aussi aller.'}
                   </Typography>
                 </Grid>
               )}

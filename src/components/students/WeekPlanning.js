@@ -530,7 +530,7 @@ const WeekPlanning = () => {
                                       }
                                       aria-label={`Salle de ${r.student} le ${r.date}`}
                                       sx={{ maxWidth: '100%', fontSize: '0.8rem', cursor: 'pointer' }}
-                                      title="Touchez pour choisir la salle"
+                                      title="Appuyez pour choisir la salle"
                                     />
                                   )}
                                 </TableCell>

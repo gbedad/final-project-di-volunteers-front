@@ -404,7 +404,7 @@ const AttendancePage = () => {
             color="text.secondary"
             component="p"
             sx={{ mt: 2 }}>
-            Chaque choix est enregistré aussitôt. Touchez de nouveau pour
+            Chaque choix est enregistré aussitôt. Appuyez de nouveau pour
             annuler.
           </Typography>
         </>

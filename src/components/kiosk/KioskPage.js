@@ -299,7 +299,7 @@ const KioskPage = () => {
 
       {state.step === 'list' && day && (
         <Stack spacing={1.5}>
-          <Typography color="text.secondary">Touchez votre binôme.</Typography>
+          <Typography color="text.secondary">Appuyez sur votre binôme.</Typography>
           {day.pairs.length === 0 && (
             <Alert severity="info">Aucun binôme sur site aujourd'hui.</Alert>
           )}

@@ -207,7 +207,7 @@ function App() {
                 <TodoPage
                   endpoint="/admin/controls"
                   title="Contrôles"
-                  subtitle="Incohérences repérées automatiquement dans les données. Touchez une ligne pour corriger."
+                  subtitle="Incohérences repérées automatiquement dans les données. Appuyez sur une ligne pour corriger."
                   emptyText="Aucune incohérence repérée."
                   doneLabel="Rien à signaler :"
                 />
