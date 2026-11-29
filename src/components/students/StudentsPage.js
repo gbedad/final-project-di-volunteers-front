@@ -36,6 +36,7 @@ import {
   matchesConsentFilter,
 } from './ConsentOverview';
 import { useSessionState } from '../../js/useSessionState';
+import { useFillHeight } from '../../js/useFillHeight';
 import { isManager } from '../../js/roles';
 import {
   DAYS,
@@ -190,6 +191,7 @@ const NewStudentDialog = ({ open, onClose }) => {
 };
 
 const StudentsPage = () => {
+  const [gridRef, gridHeight] = useFillHeight();
   const navigate = useNavigate();
   const [students, setStudents] = useState(null);
   const [creating, setCreating] = useState(false);
@@ -555,7 +557,13 @@ const StudentsPage = () => {
           }}
         />
       )}
-      <Box sx={{ height: 640, width: '100%', bgcolor: 'background.paper' }}>
+      <Box
+        ref={gridRef}
+        sx={{
+          height: gridHeight,
+          width: '100%',
+          bgcolor: 'background.paper',
+        }}>
         <DataGrid
           // "lea" finds "Léa"
           ignoreDiacritics
