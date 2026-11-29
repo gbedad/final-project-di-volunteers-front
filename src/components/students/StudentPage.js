@@ -38,6 +38,7 @@ import StudentFees from './StudentFees';
 import StudentMembership from './StudentMembership';
 import FamilyConvention from './FamilyConvention';
 import StudentPayments from './StudentPayments';
+import StudentProgress from './StudentProgress';
 import StudentIncidents from './StudentIncidents';
 import AddressField from '../AddressField';
 import { useStudentAutoSave } from '../../js/useStudentAutoSave';
@@ -471,6 +472,14 @@ const StudentPage = () => {
               Supprimer cet élève
             </Button>
           )}
+        </Grid>
+        {/* Progress: sessions, reports, absences, tutors (team only) */}
+        <Grid item xs={12}>
+          <Block
+            title="Progression"
+            note="Tout ce qui est enregistré pour cet élève : séances, comptes-rendus, absences, annulations, pauses, incidents. Visible par l'équipe seulement.">
+            <StudentProgress studentId={student.id} />
+          </Block>
         </Grid>
       </Grid>
 
