@@ -167,11 +167,51 @@ const loadCard = (n, peak) => ({
   bgcolor: alpha(green[500], 0.08 + 0.3 * (n / peak)),
 });
 
-// Slot of the room view: a small card edged by its state (red full, orange at the alert threshold)
-const slotCard = (t, g) => {
-  const c = g.conflict ? t.palette.error.main : g.warning ? t.palette.warning.main : t.palette.primary.main;
-  return { mb: 0.5, px: 1, py: 0.5, borderRadius: 1, borderLeft: `3px solid ${c}`, bgcolor: alpha(c, 0.08) };
+// Colour of a slot of the room view by its number of pairs (1, 2, 3, 4 and more)
+// Green family, as the buttons and the Charge view (orange and red stay for the alerts)
+const BINOME_TONE = {
+  1: { bg: green[50], text: 'text.primary', label: '1 binôme' },
+  2: { bg: green[200], text: 'text.primary', label: '2 binômes' },
+  3: { bg: green[500], text: '#fff', label: '3 binômes' },
+  4: { bg: green[800], text: '#fff', label: '4 binômes et plus' },
 };
+const toneOf = (n) => BINOME_TONE[Math.min(n, 4)];
+
+// Slot card of the room view: its colour gives the number of pairs; a contour
+// keeps the alert (orange at the alert threshold, red when the room is full)
+const slotCard = (t, g) => {
+  const tone = toneOf(g.rows.length);
+  const alert = g.conflict ? t.palette.error.main : g.warning ? t.palette.warning.main : null;
+  return {
+    mb: 0.5,
+    px: 1,
+    py: 0.5,
+    borderRadius: 1,
+    bgcolor: tone.bg,
+    color: tone.text,
+    border: `2px solid ${alert || 'transparent'}`,
+  };
+};
+
+// Legend of the room view: one swatch per number of pairs, then the two contours
+const RoomLegend = () => (
+  <Stack direction="row" flexWrap="wrap" alignItems="center" gap={2} sx={{ mb: 1.5 }}>
+    {[1, 2, 3, 4].map((n) => (
+      <Stack key={n} direction="row" alignItems="center" gap={0.75}>
+        <Box sx={{ width: 16, height: 16, borderRadius: 0.5, bgcolor: BINOME_TONE[n].bg, border: '1px solid', borderColor: 'divider' }} />
+        <Typography variant="caption">{BINOME_TONE[n].label}</Typography>
+      </Stack>
+    ))}
+    <Stack direction="row" alignItems="center" gap={0.75}>
+      <Box sx={{ width: 16, height: 16, borderRadius: 0.5, border: '2px solid', borderColor: 'warning.main' }} />
+      <Typography variant="caption">Seuil d’alerte</Typography>
+    </Stack>
+    <Stack direction="row" alignItems="center" gap={0.75}>
+      <Box sx={{ width: 16, height: 16, borderRadius: 0.5, border: '2px solid', borderColor: 'error.main' }} />
+      <Typography variant="caption">Salle pleine</Typography>
+    </Stack>
+  </Stack>
+);
 
 // Sheet opened by a tap on a session, or on the grey header of a slot: the room
 // of these sessions in one tap. Each room shows how many other sessions of the
@@ -676,9 +716,10 @@ const WeekPlanning = () => {
                     Charge par salle
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    Séances réservées par salle et par jour · orange : seuil d’alerte · rouge : salle pleine
+                    Séances réservées par salle et par jour
                   </Typography>
                 </Stack>
+                <RoomLegend />
                 {lines.length === 0 && unassigned.every((n) => n === 0) ? (
                   <Typography variant="body2" color="text.secondary">
                     Aucune séance cette semaine.
@@ -729,7 +770,7 @@ const WeekPlanning = () => {
                                       <Typography variant="caption" sx={{ display: 'block', fontWeight: 700, lineHeight: 1.3, fontVariantNumeric: 'tabular-nums' }}>
                                         {g.start}–{g.end}
                                       </Typography>
-                                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>
+                                      <Typography variant="caption" sx={{ display: 'block', lineHeight: 1.3, opacity: 0.85 }}>
                                         {g.rows.length} binôme{g.rows.length > 1 ? 's' : ''}
                                       </Typography>
                                     </Box>
