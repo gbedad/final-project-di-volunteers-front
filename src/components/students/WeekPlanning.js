@@ -177,23 +177,33 @@ const BINOME_TONE = {
 };
 const toneOf = (n) => BINOME_TONE[Math.min(n, 4)];
 
-// Slot card of the room view: its colour gives the number of pairs; a contour
-// keeps the alert (orange at the alert threshold, red when the room is full)
+// Zebra stripes (colour and white) on the right half of a box: the alert of a slot
+const zebra = (color) => ({
+  backgroundImage: `repeating-linear-gradient(-45deg, ${color} 0 4px, #fff 4px 8px)`,
+  backgroundSize: '50% 100%',
+  backgroundPosition: 'right center',
+  backgroundRepeat: 'no-repeat',
+});
+
+// Slot card of the room view: its colour gives the number of pairs; the alert
+// is a zebra on the right half (orange at the alert threshold, red when full)
 const slotCard = (t, g) => {
   const tone = toneOf(g.rows.length);
   const alert = g.conflict ? t.palette.error.main : g.warning ? t.palette.warning.main : null;
   return {
     mb: 0.5,
     px: 1,
+    // Text stays on the left half when the zebra is there
+    pr: alert ? '50%' : 1,
     py: 0.5,
     borderRadius: 1,
     bgcolor: tone.bg,
     color: tone.text,
-    border: `2px solid ${alert || 'transparent'}`,
+    ...(alert && zebra(alert)),
   };
 };
 
-// Legend of the room view: one swatch per number of pairs, then the two contours
+// Legend of the room view: one swatch per number of pairs, then the two alerts
 const RoomLegend = () => (
   <Stack direction="row" flexWrap="wrap" alignItems="center" gap={2} sx={{ mb: 1.5 }}>
     {[1, 2, 3, 4].map((n) => (
@@ -203,11 +213,11 @@ const RoomLegend = () => (
       </Stack>
     ))}
     <Stack direction="row" alignItems="center" gap={0.75}>
-      <Box sx={{ width: 16, height: 16, borderRadius: 0.5, border: '2px solid', borderColor: 'warning.main' }} />
+      <Box sx={(t) => ({ width: 16, height: 16, borderRadius: 0.5, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', ...zebra(t.palette.warning.main) })} />
       <Typography variant="caption">Seuil d’alerte</Typography>
     </Stack>
     <Stack direction="row" alignItems="center" gap={0.75}>
-      <Box sx={{ width: 16, height: 16, borderRadius: 0.5, border: '2px solid', borderColor: 'error.main' }} />
+      <Box sx={(t) => ({ width: 16, height: 16, borderRadius: 0.5, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', ...zebra(t.palette.error.main) })} />
       <Typography variant="caption">Salle pleine</Typography>
     </Stack>
   </Stack>
