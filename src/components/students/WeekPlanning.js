@@ -24,7 +24,7 @@ import {
 } from '@mui/material';
 import toast from 'react-hot-toast';
 import { alpha } from '@mui/material/styles';
-import { green } from '@mui/material/colors';
+import { green, orange } from '@mui/material/colors';
 import useSessionState from '../../js/useSessionState';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -177,23 +177,34 @@ const BINOME_TONE = {
 };
 const toneOf = (n) => BINOME_TONE[Math.min(n, 4)];
 
-// Slot card of the room view: its colour gives the number of pairs; a contour
-// keeps the alert (orange at the alert threshold, red when the room is full)
+// Zebra stripes (colour and white) on the right half of a box: the alert of a slot
+const zebra = (color) => ({
+  backgroundImage: `repeating-linear-gradient(-45deg, ${color} 0 4px, #fff 4px 8px)`,
+  backgroundSize: '50% 100%',
+  backgroundPosition: 'right center',
+  backgroundRepeat: 'no-repeat',
+});
+
+// Slot card of the room view: its colour gives the number of pairs; the alert
+// is a zebra on the right half (orange at the alert threshold, red when full)
 const slotCard = (t, g) => {
   const tone = toneOf(g.rows.length);
-  const alert = g.conflict ? t.palette.error.main : g.warning ? t.palette.warning.main : null;
+  // Lighter orange than the theme's warning, so that it differs clearly from the red
+  const alert = g.conflict ? t.palette.error.main : g.warning ? orange[300] : null;
   return {
     mb: 0.5,
     px: 1,
+    // Text stays on the left half when the zebra is there
+    pr: alert ? '50%' : 1,
     py: 0.5,
     borderRadius: 1,
     bgcolor: tone.bg,
     color: tone.text,
-    border: `2px solid ${alert || 'transparent'}`,
+    ...(alert && zebra(alert)),
   };
 };
 
-// Legend of the room view: one swatch per number of pairs, then the two contours
+// Legend of the room view: one swatch per number of pairs, then the two alerts
 const RoomLegend = () => (
   <Stack direction="row" flexWrap="wrap" alignItems="center" gap={2} sx={{ mb: 1.5 }}>
     {[1, 2, 3, 4].map((n) => (
@@ -203,11 +214,11 @@ const RoomLegend = () => (
       </Stack>
     ))}
     <Stack direction="row" alignItems="center" gap={0.75}>
-      <Box sx={{ width: 16, height: 16, borderRadius: 0.5, border: '2px solid', borderColor: 'warning.main' }} />
+      <Box sx={(t) => ({ width: 16, height: 16, borderRadius: 0.5, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', ...zebra(orange[300]) })} />
       <Typography variant="caption">Seuil d’alerte</Typography>
     </Stack>
     <Stack direction="row" alignItems="center" gap={0.75}>
-      <Box sx={{ width: 16, height: 16, borderRadius: 0.5, border: '2px solid', borderColor: 'error.main' }} />
+      <Box sx={(t) => ({ width: 16, height: 16, borderRadius: 0.5, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', ...zebra(t.palette.error.main) })} />
       <Typography variant="caption">Salle pleine</Typography>
     </Stack>
   </Stack>
