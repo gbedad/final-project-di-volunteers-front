@@ -24,7 +24,7 @@ import {
 } from '@mui/material';
 import toast from 'react-hot-toast';
 import { alpha } from '@mui/material/styles';
-import { green } from '@mui/material/colors';
+import { green, orange } from '@mui/material/colors';
 import useSessionState from '../../js/useSessionState';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -189,7 +189,8 @@ const zebra = (color) => ({
 // is a zebra on the right half (orange at the alert threshold, red when full)
 const slotCard = (t, g) => {
   const tone = toneOf(g.rows.length);
-  const alert = g.conflict ? t.palette.error.main : g.warning ? t.palette.warning.main : null;
+  // Lighter orange than the theme's warning, so that it differs clearly from the red
+  const alert = g.conflict ? t.palette.error.main : g.warning ? orange[300] : null;
   return {
     mb: 0.5,
     px: 1,
@@ -213,7 +214,7 @@ const RoomLegend = () => (
       </Stack>
     ))}
     <Stack direction="row" alignItems="center" gap={0.75}>
-      <Box sx={(t) => ({ width: 16, height: 16, borderRadius: 0.5, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', ...zebra(t.palette.warning.main) })} />
+      <Box sx={(t) => ({ width: 16, height: 16, borderRadius: 0.5, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', ...zebra(orange[300]) })} />
       <Typography variant="caption">Seuil d’alerte</Typography>
     </Stack>
     <Stack direction="row" alignItems="center" gap={0.75}>
