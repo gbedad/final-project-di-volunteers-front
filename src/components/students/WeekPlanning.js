@@ -694,10 +694,18 @@ const WeekPlanning = () => {
                     Charge de la semaine
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    Séances par créneau et par jour · pauses non comptées · sans détail des binômes ·{' '}
-                    <MeetingRoomOutlinedIcon sx={{ fontSize: 14, verticalAlign: 'text-bottom' }} /> sur site ·{' '}
-                    <VideocamOutlinedIcon sx={{ fontSize: 14, verticalAlign: 'text-bottom' }} /> à distance
+                    Séances par créneau et par jour · pauses non comptées · sans détail des binômes
                   </Typography>
+                </Stack>
+                <Stack direction="row" flexWrap="wrap" alignItems="center" gap={2} sx={{ mb: 1.5 }}>
+                  <Stack direction="row" alignItems="center" gap={0.75}>
+                    <MeetingRoomOutlinedIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                    <Typography variant="caption">Sur site</Typography>
+                  </Stack>
+                  <Stack direction="row" alignItems="center" gap={0.75}>
+                    <VideocamOutlinedIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                    <Typography variant="caption">À distance</Typography>
+                  </Stack>
                 </Stack>
                 {load.hasStatus && <StatusLegend />}
                 {load.slots.length === 0 ? (
