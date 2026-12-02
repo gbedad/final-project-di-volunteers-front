@@ -28,6 +28,8 @@ import { green, orange } from '@mui/material/colors';
 import useSessionState from '../../js/useSessionState';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import VideocamOutlinedIcon from '@mui/icons-material/VideocamOutlined';
+import MeetingRoomOutlinedIcon from '@mui/icons-material/MeetingRoomOutlined';
 import CheckIcon from '@mui/icons-material/Check';
 import RoomsDialog from './RoomsDialog';
 import { weekToXlsx, downloadBlob } from '../../js/planningXlsx';
@@ -130,11 +132,14 @@ const weekLoad = (week) => {
           start: r.start,
           end: r.end,
           counts: Array(7).fill(0),
+          // Of which remote sessions, per day
+          remote: Array(7).fill(0),
           // Past sessions only: held, absent (or cancelled), missing (nothing recorded)
           status: Array.from({ length: 7 }, () => ({ held: 0, absent: 0, missing: 0 })),
         });
       const s = slots.get(key);
       s.counts[i] += 1;
+      if (r.remote) s.remote[i] += 1;
       if (r.status) s.status[i][r.status] += 1;
     })
   );
@@ -692,6 +697,16 @@ const WeekPlanning = () => {
                     Séances par créneau et par jour · pauses non comptées · sans détail des binômes
                   </Typography>
                 </Stack>
+                <Stack direction="row" flexWrap="wrap" alignItems="center" gap={2} sx={{ mb: 1.5 }}>
+                  <Stack direction="row" alignItems="center" gap={0.75}>
+                    <MeetingRoomOutlinedIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                    <Typography variant="caption">Sur site</Typography>
+                  </Stack>
+                  <Stack direction="row" alignItems="center" gap={0.75}>
+                    <VideocamOutlinedIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                    <Typography variant="caption">À distance</Typography>
+                  </Stack>
+                </Stack>
                 {load.hasStatus && <StatusLegend />}
                 {load.slots.length === 0 ? (
                   <Typography variant="body2" color="text.secondary">
@@ -734,9 +749,19 @@ const WeekPlanning = () => {
                               <TableCell key={i} sx={{ px: 0.75, py: 1 }}>
                                 {n ? (
                                   <Box sx={loadCard(n, peak)}>
-                                    <Typography variant="caption" sx={{ display: 'block', fontWeight: 700, lineHeight: 1.3, fontVariantNumeric: 'tabular-nums' }}>
-                                      {n}
-                                    </Typography>
+                                    <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={0.5} sx={{ lineHeight: 1.3 }}>
+                                      <Typography variant="caption" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                                        {n}
+                                      </Typography>
+                                      {/* One icon per session: a room for on site, a camera for remote */}
+                                      {Array.from({ length: n }, (_, k) =>
+                                        k < n - s.remote[i] ? (
+                                          <MeetingRoomOutlinedIcon key={k} sx={{ fontSize: 14, color: 'text.secondary' }} titleAccess="Sur site" />
+                                        ) : (
+                                          <VideocamOutlinedIcon key={k} sx={{ fontSize: 14, color: 'text.secondary' }} titleAccess="À distance" />
+                                        )
+                                      )}
+                                    </Stack>
                                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>
                                       séance{n > 1 ? 's' : ''}
                                       {load.hasStatus && s.status[i].held + s.status[i].absent + s.status[i].missing > 0 &&
