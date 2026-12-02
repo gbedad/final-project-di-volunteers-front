@@ -29,6 +29,7 @@ import useSessionState from '../../js/useSessionState';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import VideocamOutlinedIcon from '@mui/icons-material/VideocamOutlined';
+import MeetingRoomOutlinedIcon from '@mui/icons-material/MeetingRoomOutlined';
 import CheckIcon from '@mui/icons-material/Check';
 import RoomsDialog from './RoomsDialog';
 import { weekToXlsx, downloadBlob } from '../../js/planningXlsx';
@@ -693,7 +694,9 @@ const WeekPlanning = () => {
                     Charge de la semaine
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    Séances par créneau et par jour · pauses non comptées · sans détail des binômes · <VideocamOutlinedIcon sx={{ fontSize: 14, verticalAlign: 'text-bottom' }} /> = à distance
+                    Séances par créneau et par jour · pauses non comptées · sans détail des binômes ·{' '}
+                    <MeetingRoomOutlinedIcon sx={{ fontSize: 14, verticalAlign: 'text-bottom' }} /> sur site ·{' '}
+                    <VideocamOutlinedIcon sx={{ fontSize: 14, verticalAlign: 'text-bottom' }} /> à distance
                   </Typography>
                 </Stack>
                 {load.hasStatus && <StatusLegend />}
@@ -738,20 +741,24 @@ const WeekPlanning = () => {
                               <TableCell key={i} sx={{ px: 0.75, py: 1 }}>
                                 {n ? (
                                   <Box sx={loadCard(n, peak)}>
-                                    <Typography variant="caption" sx={{ display: 'block', fontWeight: 700, lineHeight: 1.3, fontVariantNumeric: 'tabular-nums' }}>
-                                      {n}
-                                    </Typography>
+                                    <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={0.5} sx={{ lineHeight: 1.3 }}>
+                                      <Typography variant="caption" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                                        {n}
+                                      </Typography>
+                                      {/* One icon per session: a room for on site, a camera for remote */}
+                                      {Array.from({ length: n }, (_, k) =>
+                                        k < n - s.remote[i] ? (
+                                          <MeetingRoomOutlinedIcon key={k} sx={{ fontSize: 14, color: 'text.secondary' }} titleAccess="Sur site" />
+                                        ) : (
+                                          <VideocamOutlinedIcon key={k} sx={{ fontSize: 14, color: 'text.secondary' }} titleAccess="À distance" />
+                                        )
+                                      )}
+                                    </Stack>
                                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>
                                       séance{n > 1 ? 's' : ''}
                                       {load.hasStatus && s.status[i].held + s.status[i].absent + s.status[i].missing > 0 &&
                                         ` · ${s.status[i].held} tenue${s.status[i].held > 1 ? 's' : ''}`}
                                     </Typography>
-                                    {s.remote[i] > 0 && (
-                                      <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.25, lineHeight: 1.3 }}>
-                                        <VideocamOutlinedIcon sx={{ fontSize: 14 }} />
-                                        {s.counts[i] - s.remote[i]} sur site · {s.remote[i]} à distance
-                                      </Typography>
-                                    )}
                                     {load.hasStatus && <StatusBar status={s.status[i]} />}
                                   </Box>
                                 ) : (
