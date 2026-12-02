@@ -125,14 +125,59 @@ const weekLoad = (week) => {
     d.rows.forEach((r) => {
       if (r.kind === 'pause') return;
       const key = `${r.start}-${r.end}`;
-      if (!slots.has(key)) slots.set(key, { start: r.start, end: r.end, counts: Array(7).fill(0) });
-      slots.get(key).counts[i] += 1;
+      if (!slots.has(key))
+        slots.set(key, {
+          start: r.start,
+          end: r.end,
+          counts: Array(7).fill(0),
+          // Past sessions only: held, absent (or cancelled), missing (nothing recorded)
+          status: Array.from({ length: 7 }, () => ({ held: 0, absent: 0, missing: 0 })),
+        });
+      const s = slots.get(key);
+      s.counts[i] += 1;
+      if (r.status) s.status[i][r.status] += 1;
     })
   );
   const list = [...slots.values()].sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
   const totals = week.days.map((_, i) => list.reduce((n, s) => n + s.counts[i], 0));
-  return { slots: list, totals, total: totals.reduce((n, x) => n + x, 0) };
+  const hasStatus = list.some((s) => s.status.some((x) => x.held + x.absent + x.missing > 0));
+  return { slots: list, totals, total: totals.reduce((n, x) => n + x, 0), hasStatus };
 };
+
+// Colours of the status of a past session: held (green), absent or cancelled
+// (red), missing (grey, striped)
+const STATUS_BAR = {
+  held: { label: 'Tenue', sx: { bgcolor: green[600] } },
+  absent: { label: 'Absente ou annulée', sx: { bgcolor: 'error.main' } },
+  missing: {
+    label: 'Non renseignée',
+    sx: { backgroundImage: 'repeating-linear-gradient(-45deg, #9e9e9e 0 3px, #fff 3px 6px)' },
+  },
+};
+
+// Bar under a count of a past slot: one part per status, its width the number of sessions
+const StatusBar = ({ status }) => (
+  <Stack direction="row" sx={{ height: 5, mt: 0.5, borderRadius: 1, overflow: 'hidden', bgcolor: 'action.hover' }}>
+    {['held', 'absent', 'missing'].map((k) =>
+      status[k] ? <Box key={k} sx={{ flex: status[k], ...STATUS_BAR[k].sx }} title={`${STATUS_BAR[k].label} : ${status[k]}`} /> : null
+    )}
+  </Stack>
+);
+
+// Legend of the status bars, under the load table
+const StatusLegend = () => (
+  <Stack direction="row" flexWrap="wrap" alignItems="center" gap={2} sx={{ mt: 1.5 }}>
+    {['held', 'absent', 'missing'].map((k) => (
+      <Stack key={k} direction="row" alignItems="center" gap={0.75}>
+        <Box sx={{ width: 16, height: 8, borderRadius: 0.5, ...STATUS_BAR[k].sx }} />
+        <Typography variant="caption">{STATUS_BAR[k].label}</Typography>
+      </Stack>
+    ))}
+    <Typography variant="caption" color="text.secondary">
+      Jours passés seulement
+    </Typography>
+  </Stack>
+);
 
 // Load per room: one line per room used during the week, one column per day.
 // Each cell lists the slots booked in that room (warning and conflict kept).
@@ -647,6 +692,7 @@ const WeekPlanning = () => {
                     Séances par créneau et par jour · pauses non comptées · sans détail des binômes
                   </Typography>
                 </Stack>
+                {load.hasStatus && <StatusLegend />}
                 {load.slots.length === 0 ? (
                   <Typography variant="body2" color="text.secondary">
                     Aucune séance cette semaine.
@@ -693,7 +739,10 @@ const WeekPlanning = () => {
                                     </Typography>
                                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>
                                       séance{n > 1 ? 's' : ''}
+                                      {load.hasStatus && s.status[i].held + s.status[i].absent + s.status[i].missing > 0 &&
+                                        ` · ${s.status[i].held} tenue${s.status[i].held > 1 ? 's' : ''}`}
                                     </Typography>
+                                    {load.hasStatus && <StatusBar status={s.status[i]} />}
                                   </Box>
                                 ) : (
                                   <Typography variant="body2" color="text.disabled">–</Typography>
