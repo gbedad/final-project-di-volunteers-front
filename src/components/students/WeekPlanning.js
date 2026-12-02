@@ -28,6 +28,7 @@ import { green, orange } from '@mui/material/colors';
 import useSessionState from '../../js/useSessionState';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import VideocamOutlinedIcon from '@mui/icons-material/VideocamOutlined';
 import CheckIcon from '@mui/icons-material/Check';
 import RoomsDialog from './RoomsDialog';
 import { weekToXlsx, downloadBlob } from '../../js/planningXlsx';
@@ -130,11 +131,14 @@ const weekLoad = (week) => {
           start: r.start,
           end: r.end,
           counts: Array(7).fill(0),
+          // Of which remote sessions, per day
+          remote: Array(7).fill(0),
           // Past sessions only: held, absent (or cancelled), missing (nothing recorded)
           status: Array.from({ length: 7 }, () => ({ held: 0, absent: 0, missing: 0 })),
         });
       const s = slots.get(key);
       s.counts[i] += 1;
+      if (r.remote) s.remote[i] += 1;
       if (r.status) s.status[i][r.status] += 1;
     })
   );
@@ -689,7 +693,7 @@ const WeekPlanning = () => {
                     Charge de la semaine
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    Séances par créneau et par jour · pauses non comptées · sans détail des binômes
+                    Séances par créneau et par jour · pauses non comptées · sans détail des binômes · <VideocamOutlinedIcon sx={{ fontSize: 14, verticalAlign: 'text-bottom' }} /> = à distance
                   </Typography>
                 </Stack>
                 {load.hasStatus && <StatusLegend />}
@@ -742,6 +746,12 @@ const WeekPlanning = () => {
                                       {load.hasStatus && s.status[i].held + s.status[i].absent + s.status[i].missing > 0 &&
                                         ` · ${s.status[i].held} tenue${s.status[i].held > 1 ? 's' : ''}`}
                                     </Typography>
+                                    {s.remote[i] > 0 && (
+                                      <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.25, lineHeight: 1.3 }}>
+                                        <VideocamOutlinedIcon sx={{ fontSize: 14 }} />
+                                        {s.counts[i] - s.remote[i]} sur site · {s.remote[i]} à distance
+                                      </Typography>
+                                    )}
                                     {load.hasStatus && <StatusBar status={s.status[i]} />}
                                   </Box>
                                 ) : (
