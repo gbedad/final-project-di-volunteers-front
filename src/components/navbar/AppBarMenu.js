@@ -43,6 +43,7 @@ import {
 import WifiTetheringIcon from '@mui/icons-material/WifiTethering';
 import ChecklistIcon from '@mui/icons-material/Checklist';
 import RuleIcon from '@mui/icons-material/Rule';
+import AssignmentIcon from '@mui/icons-material/AssignmentOutlined';
 
 const pages = ['Accueil', 'Comment ça marche', 'Missions bénévoles'];
 // const settings = ['Profil', 'Account', 'Dashboard', 'Logout'];
@@ -167,6 +168,7 @@ function ResponsiveAppBar() {
     accounting: ['/encaissements'],
     connections: ['/connexions'],
     todo: ['/a-traiter'],
+    admin: ['/administratif'],
     controls: ['/controles'],
   };
   const isCurrent = (section) =>
@@ -184,6 +186,9 @@ function ResponsiveAppBar() {
 
   const handleTodo = () => {
     navigate(`/a-traiter`, { state: { userLogged } });
+  };
+  const handleAdmin = () => {
+    navigate(`/administratif`, { state: { userLogged } });
   };
   const handleControls = () => {
     navigate(`/controles`, { state: { userLogged } });
@@ -665,6 +670,14 @@ function ResponsiveAppBar() {
                             <ChecklistIcon fontSize="small" />
                           </ListItemIcon>
                           À traiter
+                        </MenuItem>
+                      )}
+                      {isManager(userLogged.user.role) && (
+                        <MenuItem onClick={handleAdmin} {...currentProps('admin')}>
+                          <ListItemIcon>
+                            <AssignmentIcon fontSize="small" />
+                          </ListItemIcon>
+                          Administratif
                         </MenuItem>
                       )}
                       {isManager(userLogged.user.role) && (

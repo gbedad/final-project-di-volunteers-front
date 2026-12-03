@@ -27,10 +27,18 @@ const COLORS = {
   info: 'primary.main',
 };
 
-// "À traiter": what waits for the team, each with where to act. Also used
-// by "Contrôles" (inconsistencies in the data), with its own endpoint.
+// The two pages fed by /admin/todo: each block says its page
+const PAGES = {
+  'a-traiter': { title: 'À traiter', path: '/a-traiter' },
+  administratif: { title: 'Administratif', path: '/administratif' },
+};
+
+// "À traiter" and "Administratif": what waits for the team, each with where
+// to act. Also used by "Contrôles" (inconsistencies in the data), with its
+// own endpoint and no page.
 const TodoPage = ({
   endpoint = '/admin/todo',
+  page = null,
   title = 'À traiter',
   subtitle = "Ce qui attend une action de l'équipe. Appuyez sur une ligne pour y aller.",
   emptyText = 'Rien à traiter pour le moment.',
@@ -77,8 +85,14 @@ const TodoPage = ({
     }
   };
 
-  const todo = (blocks || []).filter((b) => b.count > 0);
-  const done = (blocks || []).filter((b) => b.count === 0);
+  const mine = (blocks || []).filter((b) => !page || !b.page || b.page === page);
+  const todo = mine.filter((b) => b.count > 0);
+  const done = mine.filter((b) => b.count === 0);
+  // The other page, so nothing waits unseen there
+  const otherKey = page && Object.keys(PAGES).find((k) => k !== page);
+  const otherCount = otherKey
+    ? (blocks || []).filter((b) => b.page === otherKey).reduce((n, b) => n + b.count, 0)
+    : 0;
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <PageHeader
@@ -205,6 +219,18 @@ const TodoPage = ({
             />
           ))}
         </Stack>
+      )}
+      {blocks && otherKey && (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 3 }}>
+          {PAGES[otherKey].title} :{' '}
+          {otherCount > 0 ? `${otherCount} en attente` : 'rien en attente'}.{' '}
+          <Button
+            size="small"
+            sx={{ verticalAlign: 'baseline', p: 0, minWidth: 0 }}
+            onClick={() => navigate(PAGES[otherKey].path, { state: { userLogged } })}>
+            Voir la page
+          </Button>
+        </Typography>
       )}
       {watched && (
         <PairWatchDialog

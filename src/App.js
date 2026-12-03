@@ -200,7 +200,19 @@ function App() {
             <Route path="/connexions" element={<Connections />} />
             <Route path="/eleves" element={<StudentsPage />} />
             <Route path="/eleves/:id" element={<StudentPage />} />
-            <Route path="/a-traiter" element={<TodoPage />} />
+            <Route path="/a-traiter" element={<TodoPage page="a-traiter" />} />
+            <Route
+              path="/administratif"
+              element={
+                <TodoPage
+                  key="administratif"
+                  page="administratif"
+                  title="Administratif"
+                  subtitle="Papiers, paiements et suivi : moins urgent que « À traiter ». Appuyez sur une ligne pour y aller."
+                  emptyText="Rien d’administratif en attente."
+                />
+              }
+            />
             <Route
               path="/controles"
               element={
