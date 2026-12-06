@@ -134,12 +134,15 @@ const weekLoad = (week) => {
           counts: Array(7).fill(0),
           // Of which remote sessions, per day
           remote: Array(7).fill(0),
+          // Student of each session, per day (first name and initial)
+          students: Array.from({ length: 7 }, () => []),
           // Past sessions only: held, absent (or cancelled), missing (nothing recorded)
           status: Array.from({ length: 7 }, () => ({ held: 0, absent: 0, missing: 0 })),
         });
       const s = slots.get(key);
       s.counts[i] += 1;
       if (r.remote) s.remote[i] += 1;
+      s.students[i].push(r.student);
       if (r.status) s.status[i][r.status] += 1;
     })
   );
@@ -694,7 +697,7 @@ const WeekPlanning = () => {
                     Charge de la semaine
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    Séances par créneau et par jour · pauses non comptées · sans détail des binômes
+                    Séances par créneau et par jour · pauses non comptées
                   </Typography>
                 </Stack>
                 <Stack direction="row" flexWrap="wrap" alignItems="center" gap={2} sx={{ mb: 1.5 }}>
@@ -748,7 +751,9 @@ const WeekPlanning = () => {
                             {s.counts.map((n, i) => (
                               <TableCell key={i} sx={{ px: 0.75, py: 1 }}>
                                 {n ? (
-                                  <Box sx={loadCard(n, peak)}>
+                                  <Box sx={loadCard(n, peak)} title={n > 2 ? s.students[i].join('\n') : undefined}>
+                                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                                    <Box sx={{ flexShrink: 0, minWidth: 0 }}>
                                     <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={0.5} sx={{ lineHeight: 1.3 }}>
                                       <Typography variant="caption" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                                         {n}
@@ -767,6 +772,18 @@ const WeekPlanning = () => {
                                       {load.hasStatus && s.status[i].held + s.status[i].absent + s.status[i].missing > 0 &&
                                         ` · ${s.status[i].held} tenue${s.status[i].held > 1 ? 's' : ''}`}
                                     </Typography>
+                                    </Box>
+                                    {/* Names on the right, only when they fit: one or two sessions in the slot */}
+                                    {n <= 2 && (
+                                      <Box sx={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
+                                        {s.students[i].map((name, k) => (
+                                          <Typography key={k} variant="caption" noWrap display="block" sx={{ lineHeight: 1.3 }} title={name}>
+                                            {name}
+                                          </Typography>
+                                        ))}
+                                      </Box>
+                                    )}
+                                    </Box>
                                     {load.hasStatus && <StatusBar status={s.status[i]} />}
                                   </Box>
                                 ) : (
