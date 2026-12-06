@@ -751,7 +751,7 @@ const WeekPlanning = () => {
                             {s.counts.map((n, i) => (
                               <TableCell key={i} sx={{ px: 0.75, py: 1 }}>
                                 {n ? (
-                                  <Box sx={loadCard(n, peak)}>
+                                  <Box sx={loadCard(n, peak)} title={n > 2 ? s.students[i].join('\n') : undefined}>
                                     <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
                                     <Box sx={{ flexShrink: 0, minWidth: 0 }}>
                                     <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={0.5} sx={{ lineHeight: 1.3 }}>
