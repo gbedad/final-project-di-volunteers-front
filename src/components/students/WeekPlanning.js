@@ -134,12 +134,15 @@ const weekLoad = (week) => {
           counts: Array(7).fill(0),
           // Of which remote sessions, per day
           remote: Array(7).fill(0),
+          // Student of each session, per day (first name and initial)
+          students: Array.from({ length: 7 }, () => []),
           // Past sessions only: held, absent (or cancelled), missing (nothing recorded)
           status: Array.from({ length: 7 }, () => ({ held: 0, absent: 0, missing: 0 })),
         });
       const s = slots.get(key);
       s.counts[i] += 1;
       if (r.remote) s.remote[i] += 1;
+      s.students[i].push(r.student);
       if (r.status) s.status[i][r.status] += 1;
     })
   );
@@ -694,7 +697,7 @@ const WeekPlanning = () => {
                     Charge de la semaine
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    Séances par créneau et par jour · pauses non comptées · sans détail des binômes
+                    Séances par créneau et par jour · pauses non comptées
                   </Typography>
                 </Stack>
                 <Stack direction="row" flexWrap="wrap" alignItems="center" gap={2} sx={{ mb: 1.5 }}>
@@ -767,6 +770,13 @@ const WeekPlanning = () => {
                                       {load.hasStatus && s.status[i].held + s.status[i].absent + s.status[i].missing > 0 &&
                                         ` · ${s.status[i].held} tenue${s.status[i].held > 1 ? 's' : ''}`}
                                     </Typography>
+                                    {/* Names only when they fit: one or two sessions in the slot */}
+                                    {n <= 2 &&
+                                      s.students[i].map((name, k) => (
+                                        <Typography key={k} variant="caption" noWrap display="block" sx={{ lineHeight: 1.3 }} title={name}>
+                                          {name}
+                                        </Typography>
+                                      ))}
                                     {load.hasStatus && <StatusBar status={s.status[i]} />}
                                   </Box>
                                 ) : (
