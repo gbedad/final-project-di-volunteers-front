@@ -752,6 +752,8 @@ const WeekPlanning = () => {
                               <TableCell key={i} sx={{ px: 0.75, py: 1 }}>
                                 {n ? (
                                   <Box sx={loadCard(n, peak)}>
+                                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                                    <Box sx={{ flexShrink: 0, minWidth: 0 }}>
                                     <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={0.5} sx={{ lineHeight: 1.3 }}>
                                       <Typography variant="caption" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                                         {n}
@@ -770,13 +772,18 @@ const WeekPlanning = () => {
                                       {load.hasStatus && s.status[i].held + s.status[i].absent + s.status[i].missing > 0 &&
                                         ` · ${s.status[i].held} tenue${s.status[i].held > 1 ? 's' : ''}`}
                                     </Typography>
-                                    {/* Names only when they fit: one or two sessions in the slot */}
-                                    {n <= 2 &&
-                                      s.students[i].map((name, k) => (
-                                        <Typography key={k} variant="caption" noWrap display="block" sx={{ lineHeight: 1.3 }} title={name}>
-                                          {name}
-                                        </Typography>
-                                      ))}
+                                    </Box>
+                                    {/* Names on the right, only when they fit: one or two sessions in the slot */}
+                                    {n <= 2 && (
+                                      <Box sx={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
+                                        {s.students[i].map((name, k) => (
+                                          <Typography key={k} variant="caption" noWrap display="block" sx={{ lineHeight: 1.3 }} title={name}>
+                                            {name}
+                                          </Typography>
+                                        ))}
+                                      </Box>
+                                    )}
+                                    </Box>
                                     {load.hasStatus && <StatusBar status={s.status[i]} />}
                                   </Box>
                                 ) : (
